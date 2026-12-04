@@ -1,0 +1,36 @@
+name: بناء تطبيق الآيباد الأصلي (فحص الترجمة)
+# يبني التطبيق للمحاكي دون توقيع للتأكد من أنه يُترجم. التثبيت على آيباد حقيقي يحتاج Mac عليه Xcode
+# وحساب Apple (انظر ios-app/README.md).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['ios-app/**', 'web/**', '.github/workflows/ios.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    defaults: { run: { working-directory: ios-app } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install
+      - run: npm run copy-web
+      - run: npx cap add ios
+      - run: npx cap sync ios
+      - name: بناء للمحاكي دون توقيع
+        run: |
+          cd ios/App
+          if [ -d App.xcworkspace ]; then TARGET="-workspace App.xcworkspace"; else TARGET="-project App.xcodeproj"; fi
+          xcodebuild $TARGET -scheme App -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO build | tail -40
+          test -d build/Build/Products/Debug-iphonesimulator/App.app
+      - name: تحقق من تضمين إضافة Keychain
+        run: grep -rl "SecureStoragePlugin" ios/ | head -5
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator-app
+          path: ios-app/ios/App/build/Build/Products/Debug-iphonesimulator/App.app

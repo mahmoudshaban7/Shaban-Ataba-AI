@@ -1,6 +1,7 @@
 /* يخزّن ملفات التطبيق ليعمل دون إنترنت. غيّر CACHE عند كل إصدار. */
-const CACHE = 'ataba-v0.1.0';
-const FILES = ['./', 'index.html', 'css/styles.css', 'js/validator.js', 'js/ai.js', 'js/app.js',
+const CACHE = 'ataba-v0.2.0';
+const FILES = ['./', 'index.html', 'css/styles.css', 'js/validator.js', 'js/ai.js', 'js/providers.js', 'js/router.js', 'js/bench.js',
+  'js/native.js', 'js/keystore.js', 'js/local.js', 'js/engine-ui.js', 'js/app.js',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {

@@ -1,0 +1,37 @@
+name: نشر الوسيط على Cloudflare (مجاني)
+# يحتاج في Settings → Secrets and variables → Actions:
+#   CLOUDFLARE_API_TOKEN  رمز بقالب «Edit Cloudflare Workers»
+#   CLOUDFLARE_ACCOUNT_ID رقم حسابك
+#   RELAY_TOKEN           كلمة سر طويلة تختارها، وتضعها نفسها في التطبيق
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['relay/**']
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: تحقق من وجود الأسرار
+        env:
+          T: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          A: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          R: ${{ secrets.RELAY_TOKEN }}
+        run: |
+          if [ -z "$T" ] || [ -z "$A" ] || [ -z "$R" ]; then
+            echo "::notice::الأسرار غير مضافة بعد؛ تخطي النشر. انظر relay/README.md"
+            echo "SKIP=1" >> "$GITHUB_ENV"
+          fi
+      - if: env.SKIP != '1'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: relay
+          secrets: |
+            RELAY_TOKEN
+        env:
+          RELAY_TOKEN: ${{ secrets.RELAY_TOKEN }}

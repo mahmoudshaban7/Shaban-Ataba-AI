@@ -1,0 +1,19 @@
+{
+  "name": "diwan-al-ataba-ios",
+  "version": "0.2.0",
+  "private": true,
+  "description": "غلاف iPad أصلي لديوان العتابا: Keychain للمفاتيح، وشبكة أصلية دون CORS",
+  "scripts": {
+    "copy-web": "node -e \"const fs=require('fs');fs.rmSync('www',{recursive:true,force:true});fs.cpSync('../web','www',{recursive:true})\"",
+    "sync": "npm run copy-web && npx cap sync ios",
+    "open": "npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/ios": "^7.0.0",
+    "capacitor-secure-storage-plugin": "^0.11.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0"
+  }
+}

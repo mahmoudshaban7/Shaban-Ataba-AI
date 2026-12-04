@@ -1,7 +1,7 @@
 {
   "name": "shaban-ataba-ai",
   "productName": "Diwan Al-Ataba",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "ديوان العتابا — استوديو شعبان للشعر الشعبي الفلسطيني",
   "author": "Mahmoud Shaban",
   "license": "UNLICENSED",
@@ -19,11 +19,46 @@
   "build": {
     "appId": "com.mahmoudshaban.ataba",
     "productName": "Diwan Al-Ataba",
-    "files": ["main.js", "app/**/*"],
-    "directories": { "output": "dist", "buildResources": "build" },
-    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "app/icons/icon-512.png" },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "artifactName": "Diwan-Al-Ataba-Setup-${version}.exe" },
-    "mac": { "target": [{ "target": "dmg", "arch": ["universal"] }], "icon": "app/icons/icon-512.png", "category": "public.app-category.music", "identity": null },
-    "dmg": { "artifactName": "Diwan-Al-Ataba-${version}-mac.dmg" }
+    "files": [
+      "main.js",
+      "preload.js",
+      "app/**/*"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "app/icons/icon-512.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Diwan-Al-Ataba-Setup-${version}.exe"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "icon": "app/icons/icon-512.png",
+      "category": "public.app-category.music",
+      "identity": null
+    },
+    "dmg": {
+      "artifactName": "Diwan-Al-Ataba-${version}-mac.dmg"
+    }
   }
 }

@@ -1,0 +1,10 @@
+name = "ataba-relay"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[vars]
+# الأصول المسموح لها باستعمال الوسيط (افصل بفاصلة)
+ALLOWED_ORIGINS = "https://mahmoudshaban7.github.io,capacitor://localhost,http://localhost,http://localhost:8080"
+
+# الرمز السري: wrangler secret put RELAY_TOKEN   (أو من GitHub Actions، انظر README)

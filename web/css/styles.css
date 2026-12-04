@@ -120,3 +120,32 @@ button:disabled { opacity: .5; cursor: default; }
 
 #toast { position: fixed; bottom: calc(20px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); background: #000c; color: #fff; padding: 10px 18px; border-radius: 999px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 50; }
 #toast.show { opacity: 1; }
+
+/* ---------- المحركات ---------- */
+#eng-root .card { margin-bottom: 16px; }
+#tab-settings > .card { margin-bottom: 16px; }
+.banner { border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; border: 1px solid var(--line); }
+.banner.ok { background: color-mix(in srgb, var(--olive) 22%, transparent); }
+.banner.warn { background: color-mix(in srgb, var(--red) 22%, transparent); }
+label.inline { display: flex; align-items: center; gap: 8px; color: var(--text); }
+label.inline > input { width: auto; display: inline-block; margin: 0; }
+label.attest { align-items: flex-start; }
+.grow { flex: 1; min-width: 200px; }
+.prov { border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; background: var(--panel2); }
+.prov > summary { cursor: pointer; padding: 10px 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; list-style: none; }
+.prov > summary::-webkit-details-marker { display: none; }
+.prov-body { padding: 0 12px 12px; }
+.tag { font-size: .75rem; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
+.pill { font-size: .75rem; border-radius: 999px; padding: 2px 9px; white-space: nowrap; display: inline-block; }
+.pill.ok { background: var(--olive); color: #fff; }
+.pill.warn { background: #a8761b; color: #fff; }
+.pill.err { background: var(--red); color: #fff; }
+.pill.off { background: var(--line); color: var(--muted); }
+.quota { margin: 6px 0; padding-inline-start: 18px; font-size: .85rem; color: var(--muted); }
+.mtable { width: 100%; border-collapse: collapse; font-size: .85rem; margin-top: 8px; }
+.mtable th, .mtable td { border-bottom: 1px solid var(--line); padding: 5px 6px; text-align: start; vertical-align: top; }
+.mtable small { color: var(--muted); }
+.models summary { cursor: pointer; color: var(--gold); margin-top: 6px; }
+.warn-t { color: #d49a2a; }
+.err-t { color: #e0575c; }
+.engine-tag { font-size: .72rem; color: var(--muted); margin-inline-start: 8px; }

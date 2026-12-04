@@ -1,57 +1,23 @@
-/* طبقة الاتصال بمحركات الذكاء الاصطناعي.
- * - anthropic: Claude عبر مفتاح API الخاص بالمستخدم (يُحفظ على الجهاز فقط).
- * - openai: أي خادم متوافق مع OpenAI، ومنه Ollama وLM Studio للتشغيل المحلي على ويندوز/ماك.
+/* نصوص الشعر (التخطيط، الجولات، التأليف، النقد) ونقطة الدخول إلى محركات الذكاء الاصطناعي.
+ * الاتصال الفعلي في providers.js، والاختيار والانتقال التلقائي في router.js.
  */
 (function (root) {
   'use strict';
 
-  async function complete({ settings, system, prompt, maxTokens = 2000, temperature = 0.9 }) {
-    const p = settings.provider;
-    if (p === 'anthropic') {
-      if (!settings.anthropicKey) throw new Error('أدخل مفتاح Claude API في الإعدادات.');
-      const r = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          'x-api-key': settings.anthropicKey,
-          'anthropic-version': '2023-06-01',
-          'anthropic-dangerous-direct-browser-access': 'true'
-        },
-        body: JSON.stringify({
-          model: settings.anthropicModel || 'claude-sonnet-5-5',
-          max_tokens: maxTokens,
-          temperature,
-          system,
-          messages: [{ role: 'user', content: prompt }]
-        })
-      });
-      const data = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error((data.error && data.error.message) || `خطأ ${r.status} من Claude API`);
-      return (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
-    }
-    if (p === 'openai') {
-      const base = (settings.openaiBase || 'http://localhost:11434/v1').replace(/\/$/, '');
-      const headers = { 'content-type': 'application/json' };
-      if (settings.openaiKey) headers.authorization = 'Bearer ' + settings.openaiKey;
-      const r = await fetch(base + '/chat/completions', {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
-          model: settings.openaiModel || 'qwen2.5:7b',
-          temperature,
-          max_tokens: maxTokens,
-          messages: [{ role: 'system', content: system }, { role: 'user', content: prompt }]
-        })
-      });
-      const data = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error((data.error && (data.error.message || data.error)) || `خطأ ${r.status} من الخادم`);
-      return data.choices[0].message.content;
-    }
-    throw new Error('لم يُحدَّد محرك ذكاء اصطناعي. افتح الإعدادات.');
+  /* كل طلبات التطبيق تمر بالموجّه (router.js): يختار أفضل نموذج مجاني متاح للمهمة،
+   * وينتقل تلقائياً إلى غيره عند تجاوز الحدود، ولا يستعمل المدفوع إلا بموافقتك. */
+  let router = null, approvalScope = null;
+  function setRouter(r) { router = r; }
+  function beginOperation() { approvalScope = {}; return approvalScope; }
+  async function complete({ task = 'compose', system, prompt, maxTokens = 2000, temperature = 0.9, only }) {
+    if (!router) throw new Error('محرك الذكاء الاصطناعي لم يُهيّأ بعد.');
+    const r = await router.complete({ task, system, prompt, maxTokens, temperature, only, approvalScope: approvalScope || beginOperation() });
+    complete.last = r;
+    return r.text;
   }
 
   function extractJSON(text) {
-    const t = text.replace(/```json|```/g, '');
+    const t = String(text).replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/```json|```/g, '');
     const s = t.indexOf('{'), e = t.lastIndexOf('}');
     if (s < 0 || e < s) throw new Error('لم يُرجع النموذج JSON صالحاً.');
     return JSON.parse(t.slice(s, e + 1));
@@ -136,5 +102,7 @@ ${text}
 {"coherence":0-15,"jinas":0-10,"meter":0-10,"imagery":0-10,"dialect":0-10,"replies":0-15,"summary":"خلاصة في 3 أسطر","weak_rounds":[{"n":0,"why":""}]}`;
   }
 
-  root.AtabaAI = { complete, extractJSON, systemPrompt, planPrompt, roundPrompt, singlePrompt, reviewPrompt, FORM_RULES };
-})(window);
+  const api = { complete, setRouter, beginOperation, extractJSON, systemPrompt, planPrompt, roundPrompt, singlePrompt, reviewPrompt, FORM_RULES };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.AtabaAI = api;
+})(typeof window !== 'undefined' ? window : globalThis);

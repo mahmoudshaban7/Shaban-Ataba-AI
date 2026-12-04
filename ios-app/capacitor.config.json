@@ -1,0 +1,9 @@
+{
+  "appId": "com.mahmoudshaban.ataba",
+  "appName": "ديوان العتابا",
+  "webDir": "www",
+  "ios": { "contentInset": "never", "limitsNavigationsToAppBoundDomains": false },
+  "plugins": {
+    "CapacitorHttp": { "enabled": true }
+  }
+}

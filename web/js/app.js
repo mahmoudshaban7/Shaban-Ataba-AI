@@ -1,7 +1,7 @@
-/* ديوان العتابا — التطبيق الرئيسي (المرحلة الأولى) */
+/* ديوان العتابا — التطبيق الرئيسي */
 (function () {
   'use strict';
-  const VERSION = '0.1.0';
+  const VERSION = '0.2.0';
   const V = window.AtabaValidator;
   const AI = window.AtabaAI;
   const $ = (s, el = document) => el.querySelector(s);
@@ -28,7 +28,6 @@
   ];
 
   const state = {
-    settings: Store.get('settings', { provider: 'anthropic', anthropicModel: 'claude-sonnet-5-5', openaiBase: 'http://localhost:11434/v1', openaiModel: 'qwen2.5:7b' }),
     library: Store.get('library', []),
     projects: Store.get('projects', []),
     voiceMap: Store.get('voiceMap', {}),
@@ -56,13 +55,19 @@
     $$('.tab').forEach(t => t.classList.toggle('active', t.id === 'tab-' + name));
     if (name === 'home') renderHome();
     if (name === 'voices') renderVoices();
+    if (name === 'settings' && window.AtabaEngineUI) AtabaEngineUI.render();
     window.scrollTo({ top: 0 });
   }
 
-  function renderStatus() {
+  let lastEngine = '';
+  function renderStatus(evt) {
     const online = navigator.onLine;
-    const prov = state.settings.provider === 'anthropic' ? 'Claude' : 'نموذج محلي';
-    $('#status').innerHTML = `<span class="dot ${online ? '' : 'off'}"></span>${online ? 'متصل' : 'دون اتصال'} · المحرك: ${prov}`;
+    const r = window.AtabaEngineUI && AtabaEngineUI.router;
+    if (evt && evt.type === 'ok') lastEngine = `${evt.providerName} · ${evt.model}`;
+    if (evt && evt.type === 'try' && state.running) log(`يكتب الآن: ${evt.providerName} · ${evt.model}`);
+    if (evt && evt.type === 'fail' && state.running) log(`تعذر ${evt.provider} · ${evt.model} (${evt.message}) — أنتقل تلقائياً إلى النموذج التالي...`);
+    const mode = r ? (r.state.mode === 'free' ? 'مجاني 100%' : 'مميز بموافقة') : '';
+    $('#status').innerHTML = `<span class="dot ${online ? '' : 'off'}"></span>${online ? 'متصل' : 'دون اتصال'} · ${mode}${lastEngine ? ' · آخر محرك: ' + esc(lastEngine) : ''}`;
   }
 
   /* ---------- الأمثلة من المكتبة (استرجاع بسيط) ---------- */
@@ -130,7 +135,7 @@
     const v = r.validation || { score: 0, issues: [] };
     const cls = v.ok === false ? 'err' : v.issues.length ? 'warn' : '';
     return `<div class="verse p${pIdx}" data-i="${i}">
-      <div class="who"><span>${esc(r.poetName)} · الجولة ${r.n}</span><span class="badge ${cls}">${v.score}/100</span></div>
+      <div class="who"><span>${esc(r.poetName)} · الجولة ${r.n}${r.engine ? `<span class="engine-tag">${esc(r.engine)}</span>` : ''}</span><span class="badge ${cls}">${v.score}/100</span></div>
       <div class="lines">${esc(r.lines.join('\n'))}</div>
       ${r.meanings && r.meanings.length ? `<div class="hint">الجناس «${esc(r.jinas || '')}»: ${r.meanings.map(esc).join(' / ')}</div>` : ''}
       ${v.issues.length ? `<ul class="issues">${v.issues.map(x => `<li class="${x.level}">${esc(x.msg)}</li>`).join('')}</ul>` : ''}
@@ -192,7 +197,7 @@
       if (state.abort) throw new Error('أوقفت الكتابة.');
       log(`الجولة ${idx + 1}: محاولة ${attempt}...`);
       const text = await AI.complete({
-        settings: state.settings,
+        task: 'round',
         system: AI.systemPrompt(p.cfg.dialect),
         prompt: AI.roundPrompt(p.cfg, p.plan, idx, p.rounds.slice(0, idx), used, feedback, examples),
         maxTokens: 800
@@ -203,7 +208,8 @@
       const validation = V.validate(p.cfg.form, lines, { usedJinas: used });
       const planR = p.plan.rounds[idx] || {};
       const poetIdx = Number.isInteger(planR.poet) ? planR.poet % p.cfg.poets.length : idx % p.cfg.poets.length;
-      const cand = { n: idx + 1, poet: poetIdx, poetName: p.cfg.poets[poetIdx].name, lines, jinas: out.jinas, meanings: out.meanings || [], validation, attempts: attempt };
+      const used_ = AI.complete.last || {};
+      const cand = { n: idx + 1, poet: poetIdx, poetName: p.cfg.poets[poetIdx].name, lines, jinas: out.jinas, meanings: out.meanings || [], validation, attempts: attempt, engine: used_.model ? used_.provider + ' · ' + used_.model : '' };
       if (!best || validation.score > best.validation.score) best = cand;
       if (validation.ok && validation.score >= 70) break;
       feedback = validation.issues.map(i => '- ' + i.msg).join('\n');
@@ -215,12 +221,13 @@
   async function runDialogue(p) {
     if (state.running) return;
     state.running = true; state.abort = false;
+    AI.beginOperation();
     renderDialogue();
     try {
       if (!p.plan) {
         log('أخطط المحاورة كاملة...');
         const text = await AI.complete({
-          settings: state.settings,
+          task: 'plan',
           system: AI.systemPrompt(p.cfg.dialect),
           prompt: AI.planPrompt(p.cfg, examplesFor(p.cfg.form, p.cfg.topic)),
           maxTokens: Math.min(16000, 600 + p.cfg.rounds * 90),
@@ -360,32 +367,7 @@
       </div>`).join('') : '<p class="hint">المكتبة فارغة. أضف نصوصاً موثقة من التسجيلات والمراجع.</p>';
   }
 
-  /* ---------- الإعدادات ---------- */
-  function loadSettingsUI() {
-    const s = state.settings;
-    $('#st-provider').value = s.provider || 'anthropic';
-    $('#st-akey').value = s.anthropicKey || '';
-    $('#st-amodel').value = s.anthropicModel || 'claude-sonnet-5-5';
-    $('#st-obase').value = s.openaiBase || '';
-    $('#st-omodel').value = s.openaiModel || '';
-    $('#st-okey').value = s.openaiKey || '';
-    toggleProvider();
-  }
-  function toggleProvider() {
-    const p = $('#st-provider').value;
-    $('#st-anthropic').classList.toggle('hidden', p !== 'anthropic');
-    $('#st-openai').classList.toggle('hidden', p !== 'openai');
-  }
-  function readSettingsUI() {
-    return {
-      provider: $('#st-provider').value,
-      anthropicKey: $('#st-akey').value.trim(),
-      anthropicModel: $('#st-amodel').value.trim(),
-      openaiBase: $('#st-obase').value.trim(),
-      openaiModel: $('#st-omodel').value.trim(),
-      openaiKey: $('#st-okey').value.trim()
-    };
-  }
+  /* ---------- الإعدادات: انظر engine-ui.js ---------- */
   async function storageInfo() {
     if (navigator.storage && navigator.storage.estimate) {
       const e = await navigator.storage.estimate();
@@ -430,7 +412,8 @@
       if (id === 'd-review') {
         e.target.disabled = true; log('يقيّم الناقد المحاورة...');
         try {
-          const text = await AI.complete({ settings: state.settings, system: AI.systemPrompt(p.cfg.dialect), prompt: AI.reviewPrompt(dialogueText(p)), maxTokens: 1500, temperature: 0.2 });
+          AI.beginOperation();
+          const text = await AI.complete({ task: 'review', system: AI.systemPrompt(p.cfg.dialect), prompt: AI.reviewPrompt(dialogueText(p)), maxTokens: 1500, temperature: 0.2 });
           p.review = AI.extractJSON(text); saveProjects(); log(''); renderReport();
         } catch (err) { log('تعذر التقييم: ' + err.message); }
         e.target.disabled = false;
@@ -452,7 +435,7 @@
       if (b.dataset.act === 'regen') {
         if (state.running) return;
         state.running = true; b.disabled = true;
-        try { p.rounds[i] = await generateRound(p, i); p.updated = Date.now(); saveProjects(); log(''); }
+        try { AI.beginOperation(); p.rounds[i] = await generateRound(p, i); p.updated = Date.now(); saveProjects(); log(''); }
         catch (err) { log('تعذرت إعادة الكتابة: ' + err.message); }
         state.running = false; renderDialogue();
       }
@@ -466,11 +449,13 @@
       const cfg = { topic: $('#s-topic').value, form, formName: V.FORMS[form].name, count: +$('#s-count').value || 1, style: $('#s-style').value, shaaban: $('#s-shaaban').checked };
       const out = $('#s-out'); out.innerHTML = '<p class="hint">يكتب شعبان...</p>';
       try {
-        const text = await AI.complete({ settings: state.settings, system: AI.systemPrompt('الفلسطينية الشمالية'), prompt: AI.singlePrompt(cfg, examplesFor(form, cfg.topic)), maxTokens: 1500 });
+        AI.beginOperation();
+        const text = await AI.complete({ task: 'compose', system: AI.systemPrompt('الفلسطينية الشمالية'), prompt: AI.singlePrompt(cfg, examplesFor(form, cfg.topic)), maxTokens: 1500 });
+        const eng = AI.complete.last ? `${AI.complete.last.provider} · ${AI.complete.last.model}` : '';
         const data = AI.extractJSON(text);
         out.innerHTML = (data.verses || []).map((v, k) => {
           const res = V.validate(form, v.lines || []);
-          return `<div class="verse"><div class="who"><span>${cfg.shaaban ? 'شعبان' : 'بيت'} ${k + 1}</span><span class="badge ${res.ok ? (res.issues.length ? 'warn' : '') : 'err'}">${res.score}/100</span></div>
+          return `<div class="verse"><div class="who"><span>${cfg.shaaban ? 'شعبان' : 'بيت'} ${k + 1}<span class="engine-tag">${esc(eng)}</span></span><span class="badge ${res.ok ? (res.issues.length ? 'warn' : '') : 'err'}">${res.score}/100</span></div>
             <div class="lines">${esc((v.lines || []).join('\n'))}</div>
             ${v.meanings?.length ? `<div class="hint">الجناس «${esc(v.jinas)}»: ${v.meanings.map(esc).join(' / ')}</div>` : ''}
             <ul class="issues">${res.issues.map(x => `<li class="${x.level}">${esc(x.msg)}</li>`).join('')}</ul>
@@ -526,18 +511,9 @@
       e.target.value = '';
     };
 
-    // الإعدادات
-    $('#st-provider').onchange = toggleProvider;
-    $('#st-save').onclick = () => { state.settings = readSettingsUI(); Store.set('settings', state.settings); renderStatus(); toast('حُفظت الإعدادات'); };
-    $('#st-test').onclick = async () => {
-      const s = readSettingsUI(); $('#st-msg').textContent = 'أختبر...';
-      try {
-        const t = await AI.complete({ settings: s, system: 'أجب بكلمة واحدة.', prompt: 'قل: جاهز', maxTokens: 20 });
-        $('#st-msg').textContent = 'الاتصال يعمل: ' + t.trim();
-      } catch (e) { $('#st-msg').textContent = 'فشل الاتصال: ' + e.message; }
-    };
+    // النسخ الاحتياطي (المفاتيح لا تدخل فيه)
     $('#bk-export').onclick = () => download(`ataba-backup-${new Date().toISOString().slice(0, 10)}.json`,
-      JSON.stringify({ app: 'ataba', version: VERSION, exported: Date.now(), library: state.library, projects: state.projects, voiceMap: state.voiceMap }, null, 2), 'application/json');
+      JSON.stringify({ app: 'ataba', version: VERSION, exported: Date.now(), library: state.library, projects: state.projects, voiceMap: state.voiceMap, engine: enginePrefs() }, null, 2), 'application/json');
     $('#bk-import').onchange = async e => {
       const f = e.target.files[0]; if (!f) return;
       try {
@@ -548,6 +524,10 @@
         const lids = new Set(state.library.map(x => x.id));
         state.library.push(...(d.library || []).filter(x => !lids.has(x.id)));
         state.voiceMap = { ...d.voiceMap, ...state.voiceMap };
+        if (d.engine && AtabaEngineUI.router) AtabaEngineUI.router.update(s => {
+          for (const [k, v] of Object.entries(d.engine.scores || {})) if (!s.scores[k]) s.scores[k] = v;
+          for (const [k, v] of Object.entries(d.engine.providers || {})) s.providers[k] = Object.assign({}, v, s.providers[k] || {});
+        });
         saveProjects(); saveLibrary(); Store.set('voiceMap', state.voiceMap);
         toast('استُعيدت النسخة'); renderHome(); renderLibrary();
       } catch { toast('ملف النسخة غير صالح'); }
@@ -559,10 +539,20 @@
     if (synth) synth.onvoiceschanged = () => { if ($('#tab-voices').classList.contains('active')) renderVoices(); };
   }
   function confirmDelete() { return window.confirm('تأكيد الحذف؟'); }
+  // تفضيلات المحركات دون أي مفتاح أو سجل
+  function enginePrefs() {
+    const r = AtabaEngineUI.router; if (!r) return null;
+    const s = r.state;
+    const providers = {};
+    for (const [k, v] of Object.entries(s.providers)) providers[k] = { enabled: v.enabled, attestFree: false, accountId: v.accountId, baseUrl: v.baseUrl };
+    return { mode: 'free', scores: s.scores, providers, disabledModels: s.disabledModels };
+  }
 
   /* ---------- التشغيل ---------- */
-  fillForms(); bind(); loadSettingsUI(); renderStatus(); renderHome(); renderLibrary(); storageInfo();
+  fillForms(); bind(); renderStatus(); renderHome(); renderLibrary(); storageInfo();
   $('#ver').textContent = 'الإصدار ' + VERSION;
+  $('#eng-vault').textContent = AtabaKeyStore.label;
+  AtabaEngineUI.init({ toast, onStatus: renderStatus }).then(() => renderStatus()).catch(e => toast('تعذرت تهيئة المحركات: ' + e.message));
   if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
