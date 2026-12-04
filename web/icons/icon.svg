@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#14110f"/>
+  <g fill="none" stroke="#c0272d" stroke-width="18">
+    <path d="M256 70 L442 256 L256 442 L70 256 Z"/>
+  </g>
+  <g fill="#6b8e3a">
+    <path d="M256 120 L392 256 L256 392 L120 256 Z" opacity=".25"/>
+  </g>
+  <g fill="#c0272d">
+    <rect x="236" y="36" width="40" height="40" transform="rotate(45 256 56)"/>
+    <rect x="236" y="436" width="40" height="40" transform="rotate(45 256 456)"/>
+    <rect x="36" y="236" width="40" height="40" transform="rotate(45 56 256)"/>
+    <rect x="436" y="236" width="40" height="40" transform="rotate(45 456 256)"/>
+  </g>
+  <text x="256" y="318" text-anchor="middle" font-family="Geeza Pro, Noto Naskh Arabic, serif" font-size="210" fill="#d8b46a">ع</text>
+</svg>

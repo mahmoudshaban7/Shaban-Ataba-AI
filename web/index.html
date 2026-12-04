@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ديوان العتابا — شعبان</title>
+<meta name="theme-color" content="#14110f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ديوان العتابا">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <img src="icons/icon.svg" alt="" class="logo">
+    <div>
+      <h1>ديوان العتابا</h1>
+      <small>استوديو شعبان للشعر الشعبي الفلسطيني</small>
+    </div>
+  </div>
+  <div class="status" id="status"></div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="home" class="active">الرئيسية</button>
+  <button data-tab="arena">ساحة المحاورات</button>
+  <button data-tab="studio">استوديو التأليف</button>
+  <button data-tab="validator">المدقق</button>
+  <button data-tab="library">المكتبة</button>
+  <button data-tab="voices">الأصوات</button>
+  <button data-tab="settings">الإعدادات</button>
+</nav>
+
+<main>
+  <!-- الرئيسية -->
+  <section id="tab-home" class="tab active">
+    <div class="hero">
+      <h2>أهلاً بك في ديوان شعبان</h2>
+      <p>خطّط محاورات العتابا والزجل، ودقّق الجناس والقفلة، واسمع كل شاعر بصوت مختلف. كل مشاريعك ومكتبتك محفوظة على هذا الجهاز.</p>
+      <div class="row">
+        <button class="primary" data-go="arena">محاورة جديدة</button>
+        <button data-go="studio">بيت جديد</button>
+        <button data-go="validator">دقّق بيتاً</button>
+      </div>
+    </div>
+    <div class="stats" id="stats"></div>
+    <h3>المشاريع</h3>
+    <div id="projects" class="list"></div>
+  </section>
+
+  <!-- ساحة المحاورات -->
+  <section id="tab-arena" class="tab">
+    <div class="grid2">
+      <div class="card">
+        <h3>إعداد المحاورة</h3>
+        <label>الموضوع <input id="a-topic" value="الغربة والحنين إلى فلسطين"></label>
+        <div class="row">
+          <label>اللون <select id="a-form"></select></label>
+          <label>عدد الجولات <input id="a-rounds" type="number" min="2" max="200" value="10"></label>
+        </div>
+        <div class="row">
+          <label>اللهجة
+            <select id="a-dialect">
+              <option>الفلسطينية الشمالية (جنين ونابلس)</option>
+              <option>الفلسطينية الجليلية</option>
+              <option>الفلسطينية الوسطى (رام الله والقدس)</option>
+              <option>الفلسطينية الجنوبية (الخليل)</option>
+              <option>اللبنانية</option>
+              <option>السورية</option>
+            </select>
+          </label>
+          <label>التحدي
+            <select id="a-challenge"><option>مرتفع</option><option>متوسط</option><option>ودّي</option></select>
+          </label>
+        </div>
+        <h4>الشعراء</h4>
+        <div id="a-poets"></div>
+        <button id="a-addpoet" class="ghost">+ شاعر</button>
+        <div class="row end">
+          <button id="a-start" class="primary">خطّط واكتب</button>
+        </div>
+        <p class="hint">الكتابة تحتاج إنترنت (Claude) أو نموذجاً محلياً على الكمبيوتر (Ollama). كل جولة تُحفظ فور كتابتها، وتستطيع الاستكمال لاحقاً.</p>
+      </div>
+      <div class="card">
+        <div class="row between">
+          <h3 id="d-title">لا توجد محاورة مفتوحة</h3>
+          <div class="row">
+            <button id="d-play" class="ghost" title="تشغيل">▶ إلقاء</button>
+            <button id="d-stop" class="ghost" title="إيقاف">■</button>
+          </div>
+        </div>
+        <div id="d-progress" class="progress hidden"><div></div></div>
+        <div id="d-log" class="hint"></div>
+        <div id="d-rounds"></div>
+        <div class="row" id="d-actions"></div>
+        <div id="d-report"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- استوديو التأليف -->
+  <section id="tab-studio" class="tab">
+    <div class="grid2">
+      <div class="card">
+        <h3>تأليف بيت</h3>
+        <label>الموضوع <input id="s-topic" value="الزيتون والأرض"></label>
+        <div class="row">
+          <label>اللون <select id="s-form"></select></label>
+          <label>العدد <input id="s-count" type="number" min="1" max="6" value="2"></label>
+        </div>
+        <label>الأسلوب <input id="s-style" value="جبلي حماسي"></label>
+        <label class="check"><input type="checkbox" id="s-shaaban" checked> بشخصية شعبان</label>
+        <div class="row end"><button id="s-go" class="primary">اكتب</button></div>
+      </div>
+      <div class="card"><div id="s-out"></div></div>
+    </div>
+  </section>
+
+  <!-- المدقق -->
+  <section id="tab-validator" class="tab">
+    <div class="grid2">
+      <div class="card">
+        <h3>مدقق الأبيات</h3>
+        <label>اللون <select id="v-form"></select></label>
+        <label>الأبيات (كل شطر في سطر)
+          <textarea id="v-text" rows="6" placeholder="الشطر الأول&#10;الشطر الثاني&#10;الشطر الثالث&#10;الشطر الرابع"></textarea>
+        </label>
+        <div class="row end">
+          <button id="v-speak" class="ghost">▶ اسمع</button>
+          <button id="v-go" class="primary">دقّق</button>
+        </div>
+        <p class="hint" id="v-rules"></p>
+      </div>
+      <div class="card"><div id="v-out"><p class="hint">التدقيق يعمل دون إنترنت ولا يعتمد على نموذج لغوي. عدّ المقاطع تقديري لأن النص بلا تشكيل.</p></div></div>
+    </div>
+  </section>
+
+  <!-- المكتبة -->
+  <section id="tab-library" class="tab">
+    <div class="grid2">
+      <div class="card">
+        <h3>إضافة إلى المكتبة</h3>
+        <label>الشاعر <input id="l-poet" list="poet-list" placeholder="اسم الشاعر"></label>
+        <datalist id="poet-list"></datalist>
+        <div class="row">
+          <label>اللون <select id="l-form"></select></label>
+          <label>المدرسة <select id="l-school"><option>فلسطينية</option><option>لبنانية</option><option>سورية</option><option>أخرى</option></select></label>
+        </div>
+        <label>النص <textarea id="l-text" rows="6"></textarea></label>
+        <label>المصدر (رابط أو مرجع) <input id="l-source" placeholder="https://..."></label>
+        <div class="row end"><button id="l-add" class="primary">احفظ</button></div>
+        <p class="hint">النصوص التي تضيفها تُستعمل أمثلةً يتعلم منها شعبان عند الكتابة في اللون نفسه.</p>
+        <div class="row">
+          <label class="file">استيراد ملف نصي/JSON <input type="file" id="l-import" accept=".txt,.json"></label>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row between">
+          <h3>المكتبة</h3>
+          <input id="l-search" placeholder="بحث..." class="search">
+        </div>
+        <div id="l-list" class="list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- الأصوات -->
+  <section id="tab-voices" class="tab">
+    <div class="card">
+      <h3>الأصوات المتاحة على هذا الجهاز</h3>
+      <p class="hint">يستعمل الإلقاء الأصوات العربية المثبتة في نظامك. على الآيباد: الإعدادات ← تسهيلات الاستخدام ← المحتوى المنطوق ← الأصوات ← العربية، ونزّل أصواتاً إضافية بجودة «محسّنة». الأداء الغنائي بالمقامات مخطط للمراحل القادمة.</p>
+      <div id="voices-list"></div>
+      <h3>صوت كل شخصية</h3>
+      <div id="voice-map"></div>
+      <label>نص التجربة <input id="vo-sample" value="يا ربعنا هالليل طوّل والقمر غاب"></label>
+    </div>
+  </section>
+
+  <!-- الإعدادات -->
+  <section id="tab-settings" class="tab">
+    <div class="grid2">
+      <div class="card">
+        <h3>محرك الكتابة</h3>
+        <label>المحرك
+          <select id="st-provider">
+            <option value="anthropic">Claude (سحابي — أعلى جودة)</option>
+            <option value="openai">نموذج محلي أو متوافق مع OpenAI (Ollama / LM Studio)</option>
+          </select>
+        </label>
+        <div id="st-anthropic">
+          <label>مفتاح Claude API <input id="st-akey" type="password" placeholder="sk-ant-..."></label>
+          <label>النموذج <input id="st-amodel" value="claude-sonnet-5-5"></label>
+          <p class="hint">المفتاح يُحفظ على هذا الجهاز فقط ويُرسل إلى Anthropic مباشرة. احصل عليه من console.anthropic.com.</p>
+        </div>
+        <div id="st-openai" class="hidden">
+          <label>العنوان <input id="st-obase" value="http://localhost:11434/v1"></label>
+          <label>النموذج <input id="st-omodel" value="qwen2.5:7b"></label>
+          <label>المفتاح (اختياري) <input id="st-okey" type="password"></label>
+          <p class="hint">لـOllama على ويندوز/ماك: شغّله مع المتغير OLLAMA_ORIGINS=* ليقبل الطلبات من التطبيق.</p>
+        </div>
+        <div class="row end">
+          <button id="st-test" class="ghost">اختبر الاتصال</button>
+          <button id="st-save" class="primary">احفظ</button>
+        </div>
+        <div id="st-msg" class="hint"></div>
+      </div>
+      <div class="card">
+        <h3>البيانات</h3>
+        <p class="hint">كل البيانات على هذا الجهاز. خذ نسخة احتياطية بانتظام، فحذف بيانات المتصفح يحذفها.</p>
+        <div class="row">
+          <button id="bk-export">تنزيل نسخة احتياطية</button>
+          <label class="file">استعادة نسخة <input type="file" id="bk-import" accept=".json"></label>
+        </div>
+        <div id="storage-info" class="hint"></div>
+        <h3>حول</h3>
+        <p class="hint">ديوان العتابا — المرحلة الأولى. <span id="ver"></span></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="toast"></div>
+
+<script src="js/validator.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
